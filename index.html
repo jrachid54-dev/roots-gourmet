@@ -1419,9 +1419,22 @@
       }
 
       init();
-      const autoUrl = state.settings.csvUrl || DEFAULT_SETTINGS.csvUrl;
-    if (autoUrl && typeof fetchCsvAndApply === 'function') {
-      fetchCsvAndApply(autoUrl, true);
+     const autoUrl = state.settings.csvUrl || DEFAULT_SETTINGS.csvUrl;
+    if (autoUrl) {
+      fetch(autoUrl)
+        .then((r) => (r.ok ? r.text() : Promise.reject(new Error('HTTP ' + r.status))))
+        .then((t) => {
+          const imported = parseSheetPayload(t);
+          if (Array.isArray(imported) && imported.length) {
+            state.products = imported;
+            state.settings.csvUrl = autoUrl;
+            saveProducts();
+            if (typeof saveSettings === 'function') saveSettings();
+            if (typeof render === 'function') render();
+          }
+        })
+        .catch((err) => console.error('Auto CSV fetch error:', err));
+    }
     }
     })();
   </script>
