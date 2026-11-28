@@ -111,17 +111,7 @@
           </button>
 
           <!-- Sheet Sync / Data Manager Trigger (Owner / Catalog Sync Modal) -->
-          <button
-            id="openSheetModalBtn"
-            type="button"
-            title="تحديث من الجدول / ربط Google Sheet"
-            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface-850 hover:bg-surface-800 text-oliveink-900 border border-sandgold-400/50 text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer"
-          >
-            <svg class="w-4 h-4 text-sandgold-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-            </svg>
-            <span>تحديث من الجدول</span>
-          </button>
+  
         </div>
       </div>
 
@@ -420,7 +410,7 @@
         whatsappNumber: '96171995914',
         lastUpdatedText: 'آخر تحديث 28-11-2026',
         usdToLbpRate: 89500,
-        csvUrl: ''
+        csvUrl: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vR1K5DouS7UAEVQMMQUY98MYL45dDb2oHAHuZBr64FAz889OdFdDcx4d-CwfU7xxjHTNkt_P2IybYYr/pub?gid=0&single=true&output=csv'
       };
 
       const CATEGORIES = [
@@ -1300,32 +1290,43 @@
           ].join('\n');
         });
 
-        els.fetchCsvUrlBtn.addEventListener('click', async () => {
-          const url = (els.sheetCsvUrlInput.value || '').trim();
-          if (!url) {
-            showToast('أدخل رابط CSV المنشور من Google Sheets أولاً');
-            return;
-          }
-          try {
-            showToast('جاري جلب البيانات من الجدول...');
-            const resp = await fetch(url);
-            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-            const text = await resp.text();
-            els.sheetPasteArea.value = text;
-            const imported = parseSheetPayload(text);
-            state.products = imported;
-            state.settings.csvUrl = url;
-            saveProducts();
-            saveSettings();
-            renderCatalog();
-            renderQuickEditList();
-            showToast(`تم تحديث ${imported.length} صنف من الجدول`);
-          } catch (err) {
-            console.error('CSV fetch error:', err);
-            showToast('تعذر الجلب المباشر — الصق بيانات CSV هنا واضغط تطبيق');
-          }
-        });
+       async function syncFromSheet(rawUrl, silent = false) {
+  const url = (rawUrl || '').trim();
+  if (!url) return;
 
+  const bustUrl = url + (url.includes('?') ? '&' : '?') + 't=' + Date.now();
+
+  try {
+    if (!silent) showToast('...جاري جلب البيانات من الجدول');
+    const resp = await fetch(bustUrl);
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const text = await resp.text();
+    if (els.sheetPasteArea) els.sheetPasteArea.value = text;
+
+    const imported = parseSheetPayload(text);
+    if (Array.isArray(imported) && imported.length > 0) {
+      state.products = imported;
+      state.settings.csvUrl = url;
+      saveProducts();
+      saveSettings();
+      renderCatalog();
+      if (typeof renderQuickEditList === 'function') renderQuickEditList();
+      if (!silent) showToast(`تم تحديث ${imported.length} صنف من الجدول`);
+    }
+  } catch (err) {
+    console.error('CSV auto-sync error:', err);
+    if (!silent) showToast('تعذر الجلب المباشر — تأكد من نشر الجدول بصيغة CSV');
+  }
+}
+
+const initialSheetUrl = (state.settings && state.settings.csvUrl) || DEFAULT_SETTINGS.csvUrl;
+if (initialSheetUrl) {
+  syncFromSheet(initialSheetUrl, true);
+  setInterval(() => {
+    const activeUrl = (state.settings && state.settings.csvUrl) || initialSheetUrl;
+    syncFromSheet(activeUrl, true);
+  }, 180000);
+}
         els.applyPastedDataBtn.addEventListener('click', () => {
           try {
             const imported = parseSheetPayload(els.sheetPasteArea.value);
