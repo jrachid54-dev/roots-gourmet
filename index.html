@@ -1417,7 +1417,8 @@
         renderCartDrawer();
         bindEvents();
       }
-
+const autoUrl = (els.sheetCsvUrlInput && els.sheetCsvUrlInput.value ? els.sheetCsvUrlInput.value : '').trim();
+    if (autoUrl && els.fetchCsvUrlBtn) els.fetchCsvUrlBtn.click();
       init();
     })();
   </script>
