@@ -1419,26 +1419,7 @@
       }
 
       init();
-    const autoUrl = state.settings.csvUrl || DEFAULT_SETTINGS.csvUrl;
-    if (autoUrl) {
-      fetch(autoUrl, { cache: 'no-store' })
-        .then((r) => (r.ok ? r.text() : Promise.reject(new Error('HTTP ' + r.status))))
-        .then((t) => {
-          try {
-            const imported = parseSheetPayload(t);
-            if (Array.isArray(imported) && imported.length > 0) {
-              state.products = imported;
-              state.settings.csvUrl = autoUrl;
-              saveProducts();
-              if (typeof saveSettings === 'function') saveSettings();
-              if (typeof render === 'function') render();
-            }
-          } catch (e) {
-            console.error('Parse CSV error:', e);
-          }
-        })
-        .catch((err) => console.error('Auto CSV fetch error:', err));
-    }
+    
   </script>
 </body>
 </html>
