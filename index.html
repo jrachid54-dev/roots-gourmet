@@ -42,7 +42,7 @@
   </script>
   <style>
     /* Roots Gourmet Olive, Sand/Gold & Cream/White Palette */
-    * {
+    *, *::before, *::after {
       box-sizing: border-box;
     }
     html, body {
@@ -109,9 +109,6 @@
             </svg>
             <span id="cartBtnText">السلة (0)</span>
           </button>
-
-          <!-- Sheet Sync / Data Manager Trigger (Owner / Catalog Sync Modal) -->
-  
         </div>
       </div>
 
@@ -402,7 +399,7 @@
      * and owner-accessible CSV/JSON/local catalog sync without paid publishing requirements.
      */
     (function () {
-      const STORAGE_KEY_PRODUCTS = 'roots_gourmet_products_v1';
+      const STORAGE_KEY_PRODUCTS = 'roots_gourmet_products_v2';
       const STORAGE_KEY_CART = 'roots_gourmet_cart_v1';
       const STORAGE_KEY_SETTINGS = 'roots_gourmet_settings_v1';
 
@@ -417,7 +414,10 @@
         'الكل',
         'حمضيات',
         'خضار',
+        'خضار مفرزة',
         'فواكه',
+        'ألبان وأجبان',
+        'شوكولاتة',
         'مونة ومنتجات بلدية'
       ];
 
@@ -494,6 +494,83 @@
           available: true,
           image: 'https://images.unsplash.com/photo-1519996529931-28324d5a630e?auto=format&fit=crop&w=800&q=80',
           fallbackImage: createFallbackImage('زيتون بلدي', '#C8A96A')
+        },
+        {
+          id: 'prod-labneh-baladi',
+          name: 'لبنة بلدية طازجة',
+          category: 'ألبان وأجبان',
+          unit: '500 غرام',
+          priceUsd: 0,
+          priceLbp: 0,
+          available: true,
+          image: '',
+          fallbackImage: createFallbackImage('لبنة بلدية طازجة', '#C8A96A')
+        },
+        {
+          id: 'prod-cheese-baladi',
+          name: 'جبنة بلدية طازجة',
+          category: 'ألبان وأجبان',
+          unit: '1 كغ',
+          priceUsd: 0,
+          priceLbp: 0,
+          available: true,
+          image: '',
+          fallbackImage: createFallbackImage('جبنة بلدية طازجة', '#C8A96A')
+        },
+        {
+          id: 'prod-fresh-milk',
+          name: 'حليب طازج',
+          category: 'ألبان وأجبان',
+          unit: '1 ليتر',
+          priceUsd: 0,
+          priceLbp: 0,
+          available: true,
+          image: '',
+          fallbackImage: createFallbackImage('حليب طازج', '#C8A96A')
+        },
+        {
+          id: 'prod-luxury-chocolate',
+          name: 'شوكولاتة فاخرة',
+          category: 'شوكولاتة',
+          unit: '250 غرام',
+          priceUsd: 0,
+          priceLbp: 0,
+          available: true,
+          image: '',
+          fallbackImage: createFallbackImage('شوكولاتة فاخرة', '#C8A96A')
+        },
+        {
+          id: 'prod-frozen-peas',
+          name: 'بازيلاء مفرزة',
+          category: 'خضار مفرزة',
+          unit: '1 كغ',
+          priceUsd: 0,
+          priceLbp: 0,
+          available: true,
+          image: '',
+          fallbackImage: createFallbackImage('بازيلاء مفرزة', '#C8A96A')
+        },
+        {
+          id: 'prod-frozen-green-beans',
+          name: 'فاصولياء خضراء مفرزة',
+          category: 'خضار مفرزة',
+          unit: '1 كغ',
+          priceUsd: 0,
+          priceLbp: 0,
+          available: true,
+          image: '',
+          fallbackImage: createFallbackImage('فاصولياء خضراء مفرزة', '#C8A96A')
+        },
+        {
+          id: 'prod-frozen-sweet-corn',
+          name: 'ذرة حلوة مفرزة',
+          category: 'خضار مفرزة',
+          unit: '1 كغ',
+          priceUsd: 0,
+          priceLbp: 0,
+          available: true,
+          image: '',
+          fallbackImage: createFallbackImage('ذرة حلوة مفرزة', '#C8A96A')
         }
       ];
 
@@ -629,7 +706,7 @@
       }
 
       function computeItemLbp(product) {
-        if (product.priceLbp && Number(product.priceLbp) > 0) {
+        if (product.priceLbp !== undefined && product.priceLbp !== null && Number(product.priceLbp) >= 0 && String(product.priceLbp) !== '') {
           return Number(product.priceLbp);
         }
         return Math.round((Number(product.priceUsd) || 0) * (Number(state.settings.usdToLbpRate) || 89500));
@@ -1013,14 +1090,12 @@
         const trimmed = (rawText || '').trim();
         if (!trimmed) throw new Error('النص فارغ');
 
-        // Try JSON array first
         if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
           const parsed = JSON.parse(trimmed);
           const arr = Array.isArray(parsed) ? parsed : [parsed];
           return normalizeImportedRows(arr);
         }
 
-        // Parse CSV or TSV rows respecting quoted fields
         const delimiter = trimmed.includes('\t') && !trimmed.includes(',') ? '\t' : ',';
         const rows = parseDelimitedLines(trimmed, delimiter).filter((r) => r.some((cell) => cell.trim() !== ''));
         if (rows.length < 2) throw new Error('يجب أن يحتوي الجدول على صف عناوين وصف منتج واحد على الأقل');
@@ -1272,63 +1347,79 @@
 
         // Sheet Modal Events
         if (els.openSheetModalBtn) els.openSheetModalBtn.addEventListener('click', openSheetModal);
-if (els.closeSheetModalBtn) els.closeSheetModalBtn.addEventListener('click', closeSheetModal);
-if (els.sheetModalOverlay) {
-  els.sheetModalOverlay.addEventListener('click', (e) => {
-    if (e.target === els.sheetModalOverlay) closeSheetModal();
-  });
-}
-if (els.loadSampleCsvBtn) {
-  els.loadSampleCsvBtn.addEventListener('click', () => {
-          els.sheetPasteArea.value = [
-            'اسم المنتج,القسم,الوحدة,السعر بالدولار,متوفر,رابط الصورة',
-            'موز بلدي,فواكه,كغ 1,2.25,نعم,https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?auto=format&fit=crop&w=800&q=80',
-            'فريز طازج,فواكه,غرام 500,3.50,نعم,https://images.unsplash.com/photo-1464965911861-746a04b4bca6?auto=format&fit=crop&w=800&q=80',
-            'كيوي,فواكه,كغ 1,3.00,نعم,https://images.unsplash.com/photo-1585059895524-72359e06133a?auto=format&fit=crop&w=800&q=80',
-            'ليمون حامض طازج,حمضيات,كغ 1,1.50,نعم,https://images.unsplash.com/photo-1590502593747-42a996133562?auto=format&fit=crop&w=800&q=80',
-            'برتقال أبو صرة,حمضيات,كغ 1,1.75,نعم,https://images.unsplash.com/photo-1547514701-42782101795e?auto=format&fit=crop&w=800&q=80',
-            'زيتون بلدي,مونة ومنتجات بلدية,كغ 1,4.50,نعم,https://images.unsplash.com/photo-1519996529931-28324d5a630e?auto=format&fit=crop&w=800&q=80',
-            'خيار بلدي,خضار,كغ 1,1.40,نعم,https://images.unsplash.com/photo-1449300079323-02e209d9d3a6?auto=format&fit=crop&w=800&q=80'
-          ].join('\n');
-        });}
+        if (els.closeSheetModalBtn) els.closeSheetModalBtn.addEventListener('click', closeSheetModal);
+        if (els.sheetModalOverlay) {
+          els.sheetModalOverlay.addEventListener('click', (e) => {
+            if (e.target === els.sheetModalOverlay) closeSheetModal();
+          });
+        }
+        if (els.loadSampleCsvBtn) {
+          els.loadSampleCsvBtn.addEventListener('click', () => {
+            els.sheetPasteArea.value = [
+              'اسم المنتج,القسم,الوحدة,السعر بالدولار,متوفر,رابط الصورة',
+              'موز بلدي,فواكه,كغ 1,2.25,نعم,https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?auto=format&fit=crop&w=800&q=80',
+              'فريز طازج,فواكه,غرام 500,3.50,نعم,https://images.unsplash.com/photo-1464965911861-746a04b4bca6?auto=format&fit=crop&w=800&q=80',
+              'كيوي,فواكه,كغ 1,3.00,نعم,https://images.unsplash.com/photo-1585059895524-72359e06133a?auto=format&fit=crop&w=800&q=80',
+              'ليمون حامض طازج,حمضيات,كغ 1,1.50,نعم,https://images.unsplash.com/photo-1590502593747-42a996133562?auto=format&fit=crop&w=800&q=80',
+              'برتقال أبو صرة,حمضيات,كغ 1,1.75,نعم,https://images.unsplash.com/photo-1547514701-42782101795e?auto=format&fit=crop&w=800&q=80',
+              'زيتون بلدي,مونة ومنتجات بلدية,كغ 1,4.50,نعم,https://images.unsplash.com/photo-1519996529931-28324d5a630e?auto=format&fit=crop&w=800&q=80',
+              'خيار بلدي,خضار,كغ 1,1.40,نعم,https://images.unsplash.com/photo-1449300079323-02e209d9d3a6?auto=format&fit=crop&w=800&q=80',
+              'لبنة بلدية طازجة,ألبان وأجبان,500 غرام,0,نعم,',
+              'جبنة بلدية طازجة,ألبان وأجبان,1 كغ,0,نعم,',
+              'حليب طازج,ألبان وأجبان,1 ليتر,0,نعم,',
+              'شوكولاتة فاخرة,شوكولاتة,250 غرام,0,نعم,',
+              'بازيلاء مفرزة,خضار مفرزة,1 كغ,0,نعم,',
+              'فاصولياء خضراء مفرزة,خضار مفرزة,1 كغ,0,نعم,',
+              'ذرة حلوة مفرزة,خضار مفرزة,1 كغ,0,نعم,'
+            ].join('\n');
+          });
+        }
 
-       async function syncFromSheet(rawUrl, silent = false) {
-  const url = (rawUrl || '').trim();
-  if (!url) return;
+        async function syncFromSheet(rawUrl, silent = false) {
+          const url = (rawUrl || '').trim();
+          if (!url) return;
 
-  const bustUrl = url + (url.includes('?') ? '&' : '?') + 't=' + Date.now();
+          const bustUrl = url + (url.includes('?') ? '&' : '?') + 't=' + Date.now();
 
-  try {
-    if (!silent) showToast('...جاري جلب البيانات من الجدول');
-    const resp = await fetch(bustUrl);
-    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-    const text = await resp.text();
-    if (els.sheetPasteArea) els.sheetPasteArea.value = text;
+          try {
+            if (!silent) showToast('...جاري جلب البيانات من الجدول');
+            const resp = await fetch(bustUrl);
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            const text = await resp.text();
+            if (els.sheetPasteArea) els.sheetPasteArea.value = text;
 
-    const imported = parseSheetPayload(text);
-    if (Array.isArray(imported) && imported.length > 0) {
-      state.products = imported;
-      state.settings.csvUrl = url;
-      saveProducts();
-      saveSettings();
-      renderCatalog();
-      if (typeof renderQuickEditList === 'function') renderQuickEditList();
-      if (!silent) showToast(`تم تحديث ${imported.length} صنف من الجدول`);
-    }
-  } catch (err) {
-    console.error('CSV auto-sync error:', err);
-    if (!silent) showToast('تعذر الجلب المباشر — تأكد من نشر الجدول بصيغة CSV');
-  }
-}
+            const imported = parseSheetPayload(text);
+            if (Array.isArray(imported) && imported.length > 0) {
+              state.products = imported;
+              state.settings.csvUrl = url;
+              saveProducts();
+              saveSettings();
+              renderCatalog();
+              if (typeof renderQuickEditList === 'function') renderQuickEditList();
+              if (!silent) showToast(`تم تحديث ${imported.length} صنف من الجدول`);
+            }
+          } catch (err) {
+            console.error('CSV auto-sync error:', err);
+            if (!silent) showToast('تعذر الجلب المباشر — تأكد من نشر الجدول بصيغة CSV');
+          }
+        }
 
-const initialSheetUrl = (state.settings && state.settings.csvUrl) || DEFAULT_SETTINGS.csvUrl;
-if (initialSheetUrl) {
-  syncFromSheet(initialSheetUrl, true);
-  setInterval(() => {
-    const activeUrl = (state.settings && state.settings.csvUrl) || initialSheetUrl;
-    syncFromSheet(activeUrl, true);
-  }, 180000);
-}
+        if (els.fetchCsvUrlBtn) {
+          els.fetchCsvUrlBtn.addEventListener('click', () => {
+            const targetUrl = (els.sheetCsvUrlInput && els.sheetCsvUrlInput.value.trim()) || state.settings.csvUrl || DEFAULT_SETTINGS.csvUrl;
+            syncFromSheet(targetUrl, false);
+          });
+        }
+
+        const initialSheetUrl = (state.settings && state.settings.csvUrl) || DEFAULT_SETTINGS.csvUrl;
+        if (initialSheetUrl) {
+          syncFromSheet(initialSheetUrl, true);
+          setInterval(() => {
+            const activeUrl = (state.settings && state.settings.csvUrl) || initialSheetUrl;
+            syncFromSheet(activeUrl, true);
+          }, 180000);
+        }
+
         els.applyPastedDataBtn.addEventListener('click', () => {
           try {
             const imported = parseSheetPayload(els.sheetPasteArea.value);
@@ -1420,8 +1511,7 @@ if (initialSheetUrl) {
         renderCartDrawer();
         bindEvents();
       }
-const autoUrl = (els.sheetCsvUrlInput && els.sheetCsvUrlInput.value ? els.sheetCsvUrlInput.value : '').trim();
-    if (autoUrl && els.fetchCsvUrlBtn) els.fetchCsvUrlBtn.click();
+
       init();
     })();
   </script>
